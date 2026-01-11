@@ -3,8 +3,8 @@ import streamlit.components.v1 as components
 
 # --- 页面配置 ---
 st.set_page_config(
-    page_title="霓虹防御 (全平台版)",
-    page_icon="🎮",
+    page_title="霓虹防御 (手机优化版)",
+    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -19,7 +19,6 @@ st.markdown("""
             margin: 0 !important;
             overflow: hidden;
         }
-        /* 强制 iframe 铺满 */
         iframe {
             position: fixed;
             top: 0;
@@ -41,13 +40,13 @@ game_html = """
     <style>
         body { margin: 0; background-color: #111; overflow: hidden; touch-action: none; font-family: 'Courier New', sans-serif; }
         
-        /* 游戏容器：核心修改点 */
+        /* 游戏容器 */
         #game-container {
             position: relative;
             width: 100%;
             height: 100vh;
-            max-width: 600px; /* PC端限制最大宽度，模拟手机体验 */
-            margin: 0 auto;   /* PC端居中 */
+            max-width: 600px;
+            margin: 0 auto;
             background: #000;
             overflow: hidden;
             box-shadow: 0 0 50px rgba(0,0,0,0.8);
@@ -55,7 +54,7 @@ game_html = """
 
         canvas { display: block; width: 100%; height: 100%; background: radial-gradient(circle, #1a0033 0%, #000 100%); }
         
-        /* --- UI 层 --- */
+        /* UI */
         #ui { 
             position: absolute; top: 0; left: 0; width: 100%; 
             padding-top: 20px;
@@ -66,7 +65,6 @@ game_html = """
         
         #scoreBoard { font-size: 28px; color: #fff; text-shadow: 0 0 10px #0ff; font-weight: bold; margin-bottom: 5px; }
         
-        /* 血条 */
         #hpContainer {
             width: 70%; height: 15px; background: #333; margin: 0 auto; 
             border: 2px solid #fff; border-radius: 10px; overflow: hidden; 
@@ -76,11 +74,11 @@ game_html = """
         #hpText { font-size: 14px; color: #ddd; margin-top: 2px; font-weight: bold; }
         #statusText { height: 30px; font-size: 20px; font-weight: bold; color: #fff; text-shadow: 0 0 10px #fff; margin-top: 10px; }
 
-        /* --- 游戏结束 --- */
+        /* Game Over */
         #gameOver { display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(0,0,0,0.95); padding: 30px; border: 3px solid #f00; border-radius: 15px; z-index: 100; color: white; width: 80%; box-shadow: 0 0 50px #f00; }
         button.restart-btn { background: linear-gradient(45deg, #f00, #a00); color: white; border: none; padding: 15px 40px; font-size: 22px; border-radius: 8px; margin-top: 20px; font-weight: bold; cursor: pointer; }
 
-        /* --- 虚拟按键 (PC端会自动显示，但不影响键盘操作) --- */
+        /* Controls */
         .control-zone { position: absolute; bottom: 40px; z-index: 60; display: flex; gap: 10px; }
         #dpad { left: 20px; }
         #action { right: 20px; }
@@ -94,7 +92,7 @@ game_html = """
             display: flex; align-items: center; justify-content: center;
             user-select: none; -webkit-user-select: none;
             touch-action: none;
-            cursor: pointer; /* PC端显示手型 */
+            cursor: pointer;
         }
         .btn:active { background: rgba(0, 255, 255, 0.5); border-color: #0ff; transform: scale(0.95); }
         
@@ -109,7 +107,7 @@ game_html = """
         }
         #shootBtn:active { background: rgba(255, 0, 0, 0.6); border-color: #f00; transform: scale(0.95); }
 
-        /* --- 智能横屏提示 (仅针对移动端) --- */
+        /* 横屏警告 */
         #landscape-warning {
             display: none;
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -119,7 +117,6 @@ game_html = """
         .rotate-icon { font-size: 50px; margin-bottom: 20px; animation: rotate 2s infinite; }
         @keyframes rotate { 0% { transform: rotate(0deg); } 25% { transform: rotate(-90deg); } 100% { transform: rotate(-90deg); } }
 
-        /* 关键修改：只有当屏幕最大高度小于 600px (通常是手机横屏) 时，才触发横屏警告 */
         @media screen and (orientation: landscape) and (max-height: 600px) {
             #landscape-warning { display: flex; }
             #game-container { display: none; }
@@ -172,7 +169,6 @@ game_html = """
         const ctx = canvas.getContext('2d');
         const container = document.getElementById('game-container');
         
-        // 动态适配：基于容器大小，而非窗口大小
         function resize() {
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
@@ -180,14 +176,12 @@ game_html = """
         window.addEventListener('resize', resize);
         resize();
 
-        // 游戏状态
         let gameRunning = true;
         let score = 0;
         let freezeTimer = 0;
         
         const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, " ": false };
 
-        // --- 触屏事件 ---
         function bindTouch(id, keyName) {
             const btn = document.getElementById(id);
             const start = (e) => { e.preventDefault(); keys[keyName] = true; };
@@ -204,9 +198,7 @@ game_html = """
         bindTouch('btnRight', 'ArrowRight');
         bindTouch('shootBtn', ' ');
 
-        // --- 键盘事件 (PC 支持核心) ---
         window.addEventListener('keydown', (e) => {
-            // 防止方向键滚动页面
             if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) {
                 e.preventDefault();
                 keys[e.key] = true;
@@ -216,14 +208,13 @@ game_html = """
             if(keys.hasOwnProperty(e.key)) keys[e.key] = false;
         });
 
-        // --- 游戏实体类 (保持不变) ---
-
         class Player {
             constructor() {
                 this.w = 40; this.h = 40;
                 this.x = canvas.width / 2 - this.w / 2;
                 this.y = canvas.height - 200; 
-                this.speed = 5; 
+                this.baseSpeed = 6; // 【修改点1】玩家速度提升，操作更跟手
+                this.speed = this.baseSpeed; 
                 this.color = '#00ffff'; 
                 this.bullets = [];
                 this.shootTimer = 0;
@@ -250,7 +241,7 @@ game_html = """
                 if (this.buffTimer > 0) {
                     this.buffTimer--;
                     if (this.buffTimer === 0) {
-                        this.speed = 5;
+                        this.speed = this.baseSpeed;
                         this.buffType = null;
                         this.color = '#00ffff';
                         document.getElementById('statusText').innerText = "";
@@ -296,7 +287,7 @@ game_html = """
                 this.buffType = type;
                 this.buffTimer = 600;
                 if (type === 'SPEED') {
-                    this.speed = 9; this.color = '#ffff00';
+                    this.speed = 10; this.color = '#ffff00';
                     statusEl.style.color = '#ffff00'; statusEl.innerText = "⚡ 急速模式";
                 } else if (type === 'MULTI') {
                     this.color = '#00ff00';
@@ -325,7 +316,12 @@ game_html = """
                 this.isSpecial = Math.random() < 0.15;
                 this.w = this.isSpecial ? 35 : Math.random() * 20 + 25; this.h = this.w;
                 this.x = Math.random() * (canvas.width - this.w); this.y = -50;
-                this.speed = Math.random() * 2 + 2 + (score / 1500);
+                
+                // 【修改点2】大幅降低敌人下落速度
+                // 原来: Math.random() * 2 + 2 + (score / 1500)
+                // 现在: Math.random() * 1.5 + 1.2 + (score / 3000)
+                this.speed = Math.random() * 1.5 + 1.2 + (score / 3000);
+                
                 this.color = this.isSpecial ? '#FFD700' : '#ff00ff';
                 this.scoreVal = this.isSpecial ? 50 : 10;
                 this.hp = this.isSpecial ? 3 : 1;
@@ -347,7 +343,7 @@ game_html = """
 
         class PowerUp {
             constructor(x, y) {
-                this.x = x; this.y = y; this.r = 18; this.speed = 3;
+                this.x = x; this.y = y; this.r = 18; this.speed = 2.5; // 道具下落也稍微慢一点
                 const rand = Math.random();
                 if (rand < 0.3) { this.type = 'SPEED'; this.color = '#ffff00'; this.text = 'S'; }
                 else if (rand < 0.6) { this.type = 'MULTI'; this.color = '#00ff00'; this.text = 'M'; }
@@ -391,7 +387,9 @@ game_html = """
 
         function spawnEnemies() {
             if (freezeTimer > 0) return;
-            if (enemyTimer > 50 - Math.min(score/200, 30)) { enemies.push(new Enemy()); enemyTimer = 0; }
+            if (enemyTimer > 60 - Math.min(score/200, 40)) { // 刷新间隔稍微变长一点点
+                enemies.push(new Enemy()); enemyTimer = 0; 
+            }
             else enemyTimer++;
         }
 
